@@ -1,0 +1,38 @@
+# Azure SaaS Infrastructure Foundation - Staging Environment
+# Copy to terraform.tfvars and customize values
+
+# Azure subscription configuration
+subscription_id = "your-azure-subscription-id"
+
+# Environment configuration
+environment         = "staging"
+project_name        = "your-saas-app"
+resource_group_name = "rg-saas-foundation-staging"
+location           = "East US"
+
+# VM configuration (slightly larger for staging)
+admin_username = "azureuser"
+admin_password = "YourSecurePassword123!"  # TODO: Move to Key Vault
+vm_size        = "Standard_B2s"
+storage_type   = "Standard_LRS"
+
+# Application configuration
+application_port = 3000
+
+# Security configuration - Restrict SSH access
+allowed_ssh_cidrs = [
+  "203.0.113.0/24",  # Office IP range
+  "198.51.100.0/24" # VPN IP range
+]
+
+# Optional: SSH key for secure access (highly recommended)
+# ssh_public_key = "ssh-rsa AAAA...your-public-key"
+
+# Tags for resource governance
+common_tags = {
+  Environment = "staging"
+  Project     = "saas-foundation"
+  Owner       = "team@yourcompany.com"
+  CostCenter  = "engineering"
+  ManagedBy   = "terraform"
+}

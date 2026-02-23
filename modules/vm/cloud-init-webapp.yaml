@@ -1,0 +1,127 @@
+#cloud-config
+# Simplified SaaS Foundation Setup
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - nginx
+  - curl
+
+write_files:
+  - path: /opt/webapp/app.js
+    owner: root:root
+    permissions: '0755'
+    content: |
+      const http = require('http');
+      const PORT = ${application_port};
+      const ENV = '${environment}';
+      
+      const server = http.createServer((req, res) => {
+        if (req.url === '/health') {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end('{"status":"healthy","env":"' + ENV + '","port":' + PORT + ',"time":"' + new Date().toISOString() + '"}');
+          return;
+        }
+        
+        if (req.url === '/' || req.url === '/index.html') {
+          res.writeHead(200, { 'Content-Type': 'text/html' });
+          const html = [
+            '<html><head><title>SaaS Foundation - ' + ENV.toUpperCase() + '</title>',
+            '<style>body{font-family:Arial;margin:40px;background:#f5f5f5}',
+            '.container{max-width:800px;margin:0 auto;background:white;padding:40px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.1)}',
+            'h1{color:#333;border-bottom:3px solid #007acc;padding-bottom:10px}',
+            '.status{background:#d4edda;border:1px solid #c3e6cb;color:#155724;padding:15px;border-radius:4px;margin:20px 0}',
+            '</style></head><body><div class="container">',
+            '<h1>🚀 Azure SaaS Infrastructure Foundation</h1>',
+            '<div class="status">✅ Application running successfully in ' + ENV.toUpperCase() + ' environment</div>',
+            '<h2>System Status</h2><ul>',
+            '<li><strong>Environment:</strong> ' + ENV.toUpperCase() + '</li>',
+            '<li><strong>Node.js:</strong> ' + process.version + '</li>',
+            '<li><strong>Port:</strong> ' + PORT + '</li>',
+            '<li><strong>Uptime:</strong> ' + Math.floor(process.uptime()) + ' seconds</li></ul>',
+            '<h2>API Endpoints</h2>',
+            '<p><strong>GET /health</strong> - Health check endpoint</p>',  
+            '<p><strong>GET /</strong> - This status page</p>',
+            '<p><strong>🎉 Status:</strong> <span style="color:green">OPERATIONAL</span></p>',
+            '<p><em>Deployed with Terraform • Azure SaaS Infrastructure</em></p>',
+            '</div></body></html>'
+          ].join('');
+          res.end(html);
+          return;
+        }
+        
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('Not Found');
+      });
+      
+      server.listen(PORT, '0.0.0.0', () => {
+        console.log('🚀 SaaS Foundation Server started on port ' + PORT);
+        console.log('📊 Environment: ' + ENV);
+      });
+
+  - path: /etc/nginx/sites-available/webapp
+    permissions: '0644'
+    content: |
+      server {
+          listen 80 default_server;
+          server_name _;
+          
+          # Security headers
+          add_header X-Frame-Options "SAMEORIGIN" always;
+          add_header X-Content-Type-Options "nosniff" always;
+          
+          location / {
+              proxy_pass http://127.0.0.1:${application_port};
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+              proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          }
+          
+          location /health {
+              proxy_pass http://127.0.0.1:${application_port}/health;
+              access_log off;
+          }
+      }
+
+  - path: /etc/systemd/system/webapp.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=SaaS Foundation Web App
+      After=network.target
+
+      [Service]
+      Type=simple
+      User=root
+      WorkingDirectory=/opt/webapp
+      ExecStart=/usr/bin/node app.js
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  # Install Node.js with error handling
+  - 'curl -fsSL https://deb.nodesource.com/setup_18.x | bash - || echo "Node.js repo setup failed"'
+  - 'apt-get install -y nodejs || echo "Node.js install failed"'
+  
+  # Setup application directory
+  - 'mkdir -p /opt/webapp || echo "Directory creation failed"'
+  
+  # Configure Nginx  
+  - 'rm -f /etc/nginx/sites-enabled/default || true'
+  - 'ln -sf /etc/nginx/sites-available/webapp /etc/nginx/sites-enabled/webapp || echo "Nginx symlink failed"'
+  - 'nginx -t && systemctl restart nginx || echo "Nginx restart failed"'
+  
+  # Start application service
+  - 'systemctl daemon-reload || echo "Systemd reload failed"'
+  - 'systemctl enable webapp || echo "Service enable failed"'
+  - 'systemctl start webapp || echo "Service start failed"'
+  
+  # Verification
+  - 'sleep 5'
+  - 'systemctl status webapp --no-pager || echo "Service not running"'
+  - 'curl -s http://localhost/health || echo "Health check failed"'
+
+final_message: "SaaS Foundation deployed successfully!"

@@ -1,0 +1,45 @@
+# Azure SaaS Infrastructure Foundation - Production Environment
+# Copy to terraform.tfvars and customize values
+
+# Azure subscription configuration
+subscription_id = "your-azure-subscription-id"
+
+# Environment configuration
+environment         = "prod"
+project_name        = "your-saas-app"
+resource_group_name = "rg-saas-foundation-prod"
+location           = "East US"
+
+# VM configuration (production sizing)
+admin_username = "azureuser"
+# admin_password - DO NOT USE IN PRODUCTION! Use SSH keys only
+vm_size        = "Standard_B4ms"  # More CPU/memory for prod
+storage_type   = "Premium_LRS"    # SSD storage
+
+# Application configuration
+application_port = 3000
+
+# PRODUCTION SECURITY - SSH key authentication only
+ssh_public_key = "ssh-rsa AAAA...your-production-ssh-key"
+
+# Security configuration - Strict IP restrictions
+allowed_ssh_cidrs = [
+  "203.0.113.10/32",  # Bastion host IP only
+  "198.51.100.0/28"   # Admin VPN range only
+]
+
+# Production security settings
+enable_backup     = true
+backup_retention  = 30
+enable_monitoring = true
+
+# Tags for resource governance
+common_tags = {
+  Environment = "prod"
+  Project     = "saas-foundation"
+  Owner       = "team@yourcompany.com"
+  CostCenter  = "engineering"
+  Criticality = "high"
+  Compliance  = "required"
+  ManagedBy   = "terraform"
+}

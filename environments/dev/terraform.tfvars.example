@@ -1,0 +1,38 @@
+# Azure SaaS Infrastructure Foundation - Development Environment
+# Copy to terraform.tfvars and customize values
+
+# Azure subscription configuration
+subscription_id = "your-azure-subscription-id"
+
+# Environment configuration
+environment         = "dev"
+project_name        = "your-saas-app"
+resource_group_name = "rg-saas-foundation-dev"
+location           = "East US"
+
+# VM configuration
+admin_username = "azureuser"
+admin_password = "YourSecurePassword123!"  # TODO: Move to Key Vault
+vm_size        = "Standard_B1s"
+storage_type   = "Standard_LRS"
+
+# Application configuration
+application_port = 3000
+
+# Security configuration - IMPORTANT: Update for production!
+allowed_ssh_cidrs = [
+  "203.0.113.0/24",  # Replace with your office IP range
+  "198.51.100.0/24" # Add additional IP ranges as needed
+]
+
+# Optional: SSH key for secure access (recommended)
+# ssh_public_key = "ssh-rsa AAAA...your-public-key"
+
+# Tags for resource governance
+common_tags = {
+  Environment = "dev"
+  Project     = "saas-foundation"
+  Owner       = "team@yourcompany.com"
+  CostCenter  = "engineering"
+  ManagedBy   = "terraform"
+}
